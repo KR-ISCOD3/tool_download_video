@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Video Downloader</title>
+
+<style>
+body { font-family: Arial; max-width:600px; margin:auto; padding:20px; }
+textarea { width:100%; height:120px; padding:8px; margin:8px 0; }
+button { padding:10px 16px; margin-top:12px; font-size:16px; }
+
+.progress-container {
+    width: 100%;
+    background: #ddd;
+    height: 20px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: green;
+    border-radius: 10px;
+    transition: width 0.2s;
+}
+</style>
+</head>
+
+<body>
+<h1>Video Downloader (Batch + MP3)</h1>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, msg in messages %}
+            <div class="flash">{{ msg }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<form method="post" action="{{ url_for('download') }}" onsubmit="startProgress()">
+    <label>Enter URLs (1 per line):</label>
+    <textarea name="urls" placeholder="https://youtube.com/watch?v=..."></textarea>
+
+    <div>
+        <label><input type="radio" name="output" value="video" checked> Video (MP4)</label>
+        <label><input type="radio" name="output" value="audio"> Audio (MP3)</label>
+    </div>
+
+    <button type="submit">Download</button>
+</form>
+
+<div class="progress-container">
+    <div id="progressBar" class="progress-bar"></div>
+</div>
+
+<p id="progressText">Waiting…</p>
+
+<script>
+function startProgress() {
+    const bar = document.getElementById("progressBar");
+    const text = document.getElementById("progressText");
+
+    const interval = setInterval(() => {
+        fetch("/progress")
+            .then(r => r.json())
+            .then(p => {
+                bar.style.width = p.percent + "%";
+                text.innerText =
+                    `Status: ${p.status} — ${p.percent.toFixed(1)}%`;
+
+                if (p.percent >= 100) {
+                    clearInterval(interval);
+                }
+            });
+    }, 500);
+}
+</script>
+
+</body>
+</html>
